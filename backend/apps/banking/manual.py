@@ -43,6 +43,9 @@ def create_manual_entry(request, company_id: int) -> Response:
             company_id=company_id, request_id=values["request_id"]
         ).first()
         if previous:
+            if "date" not in request.data:
+                # A retry keeps the date assigned when the request first succeeded.
+                payload["date"] = previous.payload["date"]
             if previous.payload != payload:
                 return Response({"detail": "La solicitud ya se usó con otros datos."}, status=409)
             return Response({"id": previous.transaction_id, "created": False}, status=200)

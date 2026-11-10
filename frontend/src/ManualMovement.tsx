@@ -1,23 +1,32 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { getCsrf } from './csrf';
+import { confirmsManualMovement, releasesManualMovement } from './manualMovementResponse';
 
 type Account = { id: number; name: string; connection_id: number | null; balance_date: string };
+type MovementRequest = { request_id: string; account_id: string; date: string; direction: string; amount: string; description: string; category: string };
+export type ManualMovementAttempt = { body: MovementRequest; busy: boolean };
 const businessToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const income = ['Ventas', 'Servicios', 'Financiación', 'Otros'];
 const expense = ['Nómina', 'Proveedores', 'Arriendo', 'Servicios públicos', 'Impuestos', 'Software', 'Transporte', 'Marketing', 'Deuda', 'Inventario', 'Otros'];
 
-export function ManualMovement({ company, revision, onChanged }: { company: string; revision: number; onChanged: () => void }) {
+export function ManualMovement({ company, revision, onChanged, attempts, onAttemptChanged }: {
+  company: string;
+  revision: number;
+  onChanged: () => void;
+  attempts: Map<string, ManualMovementAttempt>;
+  onAttemptChanged: () => void;
+}) {
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [canEdit, setCanEdit] = useState(false);
   const [account, setAccount] = useState('');
   const [direction, setDirection] = useState('in');
   const [date, setDate] = useState(businessToday);
-  const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState(false);
+  const attempt = attempts.get(company);
+  const busy = attempt?.busy ?? false;
+  const pending = Boolean(attempt);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [reload, setReload] = useState(0);
-  const receipt = useRef<{ request_id: string; account_id: string; date: string; direction: string; amount: string; description: string; category: string } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     fetch(`/api/companies/${company}/accounts/`, { signal: controller.signal }).then(async response => {
@@ -32,15 +41,18 @@ export function ManualMovement({ company, revision, onChanged }: { company: stri
   }, [company, revision, reload]);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    const previous = attempts.get(company);
+    if (previous?.busy) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const body = receipt.current || {
+    const body = previous?.body ?? {
       request_id: crypto.randomUUID(), account_id: account, direction,
       date: String(fields.get('date')), amount: String(fields.get('amount')),
       description: String(fields.get('description')), category: String(fields.get('category') || ''),
     };
-    receipt.current = body; setBusy(true); setPending(true); setError(''); setNotice('');
+    attempts.set(company, { body, busy: true });
+    onAttemptChanged();
+    setError(''); setNotice('');
     try {
       const csrf = await getCsrf();
       const response = await fetch(`/api/companies/${company}/movements/`, {
@@ -48,16 +60,23 @@ export function ManualMovement({ company, revision, onChanged }: { company: stri
       });
       const result = await response.json();
       if (!response.ok) {
-        if (response.status < 500) { receipt.current = null; setPending(false); }
-        throw new Error(typeof result.detail === 'string' ? result.detail : Object.values(result).flat().join(' '));
+        if (releasesManualMovement(response.status)) attempts.delete(company);
+        const detail = result && typeof result === 'object'
+          ? (typeof result.detail === 'string' ? result.detail : Object.values(result).flat().join(' '))
+          : '';
+        throw new Error(detail || 'No se pudo confirmar el guardado.');
       }
-      receipt.current = null; setPending(false); form.reset(); setDate(businessToday());
+      if (!confirmsManualMovement(response.status, result)) throw new Error('El servidor no confirmó el movimiento.');
+      attempts.delete(company); form.reset(); setDate(businessToday());
       setNotice(body.date > (accounts?.find(item => String(item.id) === body.account_id)?.balance_date || '')
         ? 'Movimiento guardado e incluido en la estimación del Resumen. Para los pronósticos avanzados al corte, actualiza el saldo y la fecha en Cuentas y saldos.'
         : 'Movimiento guardado. La gráfica del Resumen se recalculó; el saldo declarado no se vuelve a sumar. Revisa la cobertura para los pronósticos avanzados.');
       onChanged();
     } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+    finally {
+      if (attempts.has(company)) attempts.set(company, { body, busy: false });
+      onAttemptChanged();
+    }
   }
   const errorMessage = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (error) errorMessage.current?.focus(); }, [error]);
@@ -79,7 +98,7 @@ export function ManualMovement({ company, revision, onChanged }: { company: stri
         <label>Descripción<input name="description" maxLength={250} placeholder="Ej.: Venta del día…" required /></label>
         <label>Categoría<select name="category" aria-describedby="movement-category-help" key={direction}><option value="">Clasificar automáticamente</option>{(direction === 'in' ? income : expense).map(value => <option key={value}>{value}</option>)}</select><small id="movement-category-help">Puedes dejar que Horizonte sugiera una categoría.</small></label>
       </fieldset>
-      {pending && !busy && <p role="status">No se confirmó el guardado. Reintenta con la misma solicitud para evitar duplicados.</p>}
+      {attempt && !busy && <p role="status">No se confirmó el guardado de «{attempt.body.description}». Reintenta con la misma solicitud para evitar duplicados.</p>}
       <button disabled={busy}>{busy ? 'Guardando…' : pending ? 'Reintentar guardado' : 'Guardar movimiento'}</button>
     </form>}
   </section>;

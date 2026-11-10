@@ -1,6 +1,6 @@
 import { MonthlySchedules } from './MonthlySchedules';
-import { ManualMovement } from './ManualMovement';
-import React, { FormEvent, useEffect, useLayoutEffect, useState } from 'react';
+import { ManualMovement, type ManualMovementAttempt } from './ManualMovement';
+import React, { FormEvent, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import { ScreenBoundary } from './ScreenBoundary';
@@ -36,6 +36,7 @@ const DashboardChart = React.lazy(() => import('./DashboardChart').then(module =
 
 type Company = { id: number; name: string };
 type Dashboard = {
+  can_edit: boolean;
   liquidity_alert: AlertData;
   coverage: CoverageData;
   company: string; as_of: string; balance: string; receivable: string; payable: string;
@@ -80,6 +81,8 @@ function App() {
     return () => window.removeEventListener('hashchange', onRoute);
   }, []);
   const [user, setUser] = useState<string | null>(null);
+  const manualAttempts = useMemo(() => new Map<string, ManualMovementAttempt>(), [user]);
+  const [, setManualAttemptRevision] = useState(0);
   const [platformAdmin, setPlatformAdmin] = useState(false);
   useEffect(() => {
     setPlatformAdmin(false);
@@ -184,31 +187,33 @@ function App() {
       {company && <React.Suspense fallback={<p role="status">Cargando sección…</p>}>
       {sectionId === 'overview' && <>
       {data && <><nav className="quick-actions" aria-label="Acciones frecuentes">
-        <a href="#/dashboard/movements"><span aria-hidden="true">＋</span><div><strong>Registrar movimiento</strong><small>Agrega un ingreso o un egreso</small></div><span aria-hidden="true">→</span></a>
-        <a href="#/dashboard/obligations"><span aria-hidden="true">↻</span><div><strong>Programar pagos</strong><small>Organiza tus compromisos mensuales</small></div><span aria-hidden="true">→</span></a>
-        <a href="#/dashboard/sources"><span aria-hidden="true">↑</span><div><strong>Importar movimientos</strong><small>Sube un archivo de transacciones</small></div><span aria-hidden="true">→</span></a>
+        <a href="#/dashboard/movements"><span aria-hidden="true">{data.can_edit ? '＋' : '↔'}</span><div><strong>{data.can_edit ? 'Registrar movimiento' : 'Consultar movimientos'}</strong><small>{data.can_edit ? 'Agrega un ingreso o un egreso' : 'Revisa los ingresos y egresos registrados'}</small></div><span aria-hidden="true">→</span></a>
+        <a href="#/dashboard/obligations"><span aria-hidden="true">↻</span><div><strong>{data.can_edit ? 'Programar pagos' : 'Consultar cobros y pagos'}</strong><small>{data.can_edit ? 'Organiza tus compromisos mensuales' : 'Revisa los compromisos y sus vencimientos'}</small></div><span aria-hidden="true">→</span></a>
+        <a href="#/dashboard/sources"><span aria-hidden="true">{data.can_edit ? '↑' : '≡'}</span><div><strong>{data.can_edit ? 'Importar movimientos' : 'Consultar importaciones'}</strong><small>{data.can_edit ? 'Sube un archivo de transacciones' : 'Revisa el estado de los archivos cargados'}</small></div><span aria-hidden="true">→</span></a>
       </nav>
       <div className="estimate-summary"><p><span className="status-dot" aria-hidden="true" />Estimación orientativa <span>· corte {dateLabel(data.as_of)}</span></p><details><summary>Cómo se calcula esta estimación</summary><p>{data.notice}</p></details></div>
         <section className="cards" aria-label="Resumen financiero">
           {[['Saldo disponible', data.balance], [`Por cobrar · ${horizon} días`, data.receivable], [`Por pagar · ${horizon} días`, data.payable]].map(([label, value]) => <article key={label}><p>{label}</p><strong>{money(value)}</strong><small>COP · pesos colombianos</small></article>)}
           <article className={data.first_deficit ? 'risk' : ''}><p>Escenario de liquidez</p><strong>{data.first_deficit ? `Déficit: ${dateLabel(data.first_deficit)}` : 'Sin déficit previsto'}</strong><small>Según movimientos y compromisos registrados</small></article>
         </section>
-        <section className="panel"><div className="toolbar"><div><h2>La trayectoria de tu caja</h2><p>{data.method}</p></div><div className="periods" aria-label="Horizonte">{[30, 60, 90].map(n => <button className={horizon === n ? 'active' : 'secondary'} aria-pressed={horizon === n} key={n} onClick={() => setHorizon(n)}>{n} días</button>)}</div></div>
-          <div className="chart" role="img" aria-label={`Saldo mínimo proyectado ${money(data.minimum_balance)}. ${data.first_deficit ? `Primer déficit ${data.first_deficit}` : 'Sin déficit en el horizonte'}`}>
+      </>}
+        <section className="panel"><div className="toolbar"><div><h2>La trayectoria de tu caja</h2>{data && <p>{data.method}</p>}</div><div className="periods" role="group" aria-label="Horizonte">{[30, 60, 90].map(n => <button className={horizon === n ? 'active' : 'secondary'} aria-pressed={horizon === n} key={n} onClick={() => setHorizon(n)}>{n} días</button>)}</div></div>
+          {data && <><div className="chart" role="img" aria-label={`Saldo mínimo proyectado ${money(data.minimum_balance)}. ${data.first_deficit ? `Primer déficit ${data.first_deficit}` : 'Sin déficit en el horizonte'}`}>
             <React.Suspense fallback={<p role="status">Cargando gráfico…</p>}><DashboardChart points={data.points} dateLabel={dateLabel} money={money} /></React.Suspense>
           </div><p className="footnote">Saldo mínimo: {money(data.minimum_balance)}. Se recalcula con cada movimiento y compromiso. Es una estimación orientativa, sin intervalos de confianza.</p>
           <details><summary>Ver saldos proyectados por día</summary><div className="table-wrap"><table>
             <caption>Estimación de caja a {horizon} días · COP · corte {dateLabel(data.as_of)}</caption>
             <thead><tr><th scope="col">Fecha</th><th scope="col">Saldo proyectado COP</th></tr></thead>
             <tbody>{data.points.map(point => <tr key={point.date}><th scope="row">{dateLabel(point.date)}</th><td>{new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(point.balance))}</td></tr>)}</tbody>
-          </table></div></details>
+          </table></div></details></>}
         </section>
+        {data && <>
         {data.first_deficit && <DeficitExplanation firstDeficit={data.first_deficit} asOf={data.as_of} balance={data.balance} obligations={data.obligations} money={money} dateLabel={dateLabel} />}
         {data.overdue_count > 0 && <p role="status">Hay {data.overdue_count} obligaciones vencidas o con vencimiento en la fecha de corte. Requieren una nueva fecha estimada; no se incluyen como futuros cobros o pagos.</p>}
         <section className="panel commitments-panel"><div className="toolbar"><div><h2>Próximos compromisos</h2><p>Fechas y valores pendientes del período</p></div><a className="text-link" href="#/dashboard/obligations">Ver cobros y pagos →</a></div><div className="table-wrap">{data.obligations.length > 0 && <table><thead><tr><th>Concepto</th><th>Fecha</th><th>Valor</th></tr></thead><tbody>{data.obligations.map(o => <tr key={o.id}><td>{o.description}<small>{o.direction === 'in' ? 'Por cobrar' : 'Por pagar'}</small></td><td>{dateLabel(o.due_date)}</td><td className={o.direction === 'in' ? 'positive' : ''}>{o.direction === 'in' ? '+' : '−'}{money(o.amount)}</td></tr>)}</tbody></table>}{!data.obligations.length && <div className="empty-state"><strong>No tienes compromisos en este período</strong><p>Registra tus cobros, pagos o sueldos mensuales para incluirlos en la proyección.</p><a href="#/dashboard/obligations">Agregar un compromiso →</a></div>}</div></section>
       </>}
       </>}
-      {sectionId === 'movements' && <><ManualMovement key={`ManualMovement-${company}`} company={company} revision={financialRevision} onChanged={() => setFinancialRevision(n => n + 1)} /><Movements key={`Movements-${company}`} company={company} refresh={financialRevision} onChanged={() => setFinancialRevision(n => n + 1)} /></>}
+      {sectionId === 'movements' && <><ManualMovement key={`ManualMovement-${company}`} company={company} revision={financialRevision} attempts={manualAttempts} onAttemptChanged={() => setManualAttemptRevision(n => n + 1)} onChanged={() => setFinancialRevision(n => n + 1)} /><Movements key={`Movements-${company}`} company={company} refresh={financialRevision} onChanged={() => setFinancialRevision(n => n + 1)} /></>}
       {sectionId === 'obligations' && <><MonthlySchedules key={`MonthlySchedules-${company}`} company={company} revision={financialRevision} onChanged={() => setFinancialRevision(n => n + 1)} /><Obligations key={`Obligations-${company}`} company={company} refresh={financialRevision} onChange={() => setFinancialRevision(n => n + 1)} /><ObligationCalendar key={`ObligationCalendar-${company}`} company={company} refresh={financialRevision} /></>}
       {sectionId === 'invoices' && <Invoices key={`Invoices-${company}`} company={company} onChange={() => setFinancialRevision(n => n + 1)} />}
       {sectionId === 'forecasts' && <><div className="toolbar"><label>Horizonte de predicción<select value={horizon} onChange={event => setHorizon(Number(event.target.value))}>{[30, 60, 90].map(days => <option key={days} value={days}>{days} días</option>)}</select></label><a href="#/dashboard/accounts">Revisar saldo, corte y cobertura</a></div><ForecastPreview key={`ForecastPreview-${company}`} company={company} horizon={horizon} revision={financialRevision} /><Recurrences key={`Recurrences-${company}`} company={company} horizon={horizon} onChanged={() => setFinancialRevision(n => n + 1)} /></>}

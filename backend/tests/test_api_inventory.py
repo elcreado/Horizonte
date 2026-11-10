@@ -99,11 +99,9 @@ class ApiInventoryTests(SimpleTestCase):
 
     def test_saved_artifact_tracks_routes_without_duplicate_operation_ids(self):
         inventory = build_inventory()
-        saved = json.loads(
-            (Path(__file__).parents[2] / "docs" / "openapi-inventory.json").read_text(
-                encoding="utf-8"
-            )
-        )
+        # Refresh via export_api_inventory --output backend/tests/fixtures/openapi-inventory.json.
+        snapshot = Path(__file__).with_name("fixtures") / "openapi-inventory.json"
+        saved = json.loads(snapshot.read_text(encoding="utf-8"))
         self.assertEqual(saved, inventory)
         identifiers = [
             operation["operationId"]

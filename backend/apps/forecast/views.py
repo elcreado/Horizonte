@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from apps.accounts.models import Company
+from apps.accounts.models import CompanyMember
 from apps.banking.models import BankAccount, Transaction
 
 from .alerts import threshold_alert
@@ -19,7 +19,9 @@ from .services import project_obligations
 
 @api_view(["GET"])
 def dashboard(request, company_id):
-    company = get_object_or_404(Company, pk=company_id, members__user=request.user)
+    member = get_object_or_404(
+        CompanyMember.objects.select_related("company"), company_id=company_id, user=request.user
+    )
     try:
         horizon = int(request.query_params.get("horizon", "30"))
         if horizon not in (30, 60, 90):
@@ -27,9 +29,10 @@ def dashboard(request, company_id):
     except (TypeError, ValueError):
         return Response({"detail": "El horizonte debe ser 30, 60 o 90."}, status=400)
     try:
-        return Response(build_dashboard(company, horizon))
+        result = build_dashboard(member.company, horizon)
     except ValueError as error:
         return Response({"detail": str(error)}, status=409)
+    return Response({**result, "can_edit": member.role in ("owner", "accountant")})
 
 
 def build_dashboard(company, horizon):

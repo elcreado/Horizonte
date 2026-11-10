@@ -27,6 +27,10 @@ def apply_dashboard_contract(path, method, operation):
     )
     fields = {
         "company": text,
+        "can_edit": {
+            "type": "boolean",
+            "description": "Permite registrar movimientos, programar pagos e importar archivos.",
+        },
         "currency": {"type": "string", "enum": ["COP"]},
         "as_of": date,
         "balance": amount,

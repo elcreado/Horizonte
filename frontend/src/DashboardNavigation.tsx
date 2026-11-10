@@ -19,6 +19,10 @@ export function DashboardNavigation({ sectionId }: { sectionId: string }) {
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [sectionId]);
   const section = dashboardSections.find(item => item.id === sectionId);
+  function closeAfterSelection(target: string) {
+    setOpen(false);
+    if (open && sectionId === target) toggle.current?.focus();
+  }
   return <aside className="dashboard-sidebar" data-open={open} onKeyDown={event => {
     if (event.key === 'Escape' && open) { setOpen(false); toggle.current?.focus(); }
   }}>
@@ -28,11 +32,11 @@ export function DashboardNavigation({ sectionId }: { sectionId: string }) {
     <div id="dashboard-navigation" className="dashboard-navigation">
       <p className="sidebar-title">Tu espacio de trabajo</p>
       <nav aria-label="Secciones del dashboard">{['Operación', 'Análisis', 'Configuración'].map(group => <div className="sidebar-group" key={group}>
-        <p>{group}</p>{dashboardSections.filter(item => item.group === group).map(item => <a key={item.id} href={item.id === 'overview' ? '#/dashboard' : `#/dashboard/${item.id}`} aria-current={sectionId === item.id ? 'page' : undefined} onClick={() => { setOpen(false); if (sectionId === item.id) toggle.current?.focus(); }}>
+        <p>{group}</p>{dashboardSections.filter(item => item.group === group).map(item => <a key={item.id} href={item.id === 'overview' ? '#/dashboard' : `#/dashboard/${item.id}`} aria-current={sectionId === item.id ? 'page' : undefined} onClick={() => closeAfterSelection(item.id)}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={icons[item.id]} /></svg><span>{item.label}</span>
         </a>)}
       </div>)}</nav>
-      <div className="sidebar-help"><strong>Tu negocio, al día</strong><p>Registra tus movimientos manualmente. Conectar un banco es opcional.</p><a href="#/dashboard/movements" onClick={() => setOpen(false)}>Registrar un movimiento →</a></div>
+      <div className="sidebar-help"><strong>Tu negocio, al día</strong><p>Consulta los ingresos y egresos de tu empresa. Conectar un banco es opcional.</p><a href="#/dashboard/movements" onClick={() => closeAfterSelection('movements')}>Ir a Movimientos →</a></div>
     </div>
   </aside>;
 }
