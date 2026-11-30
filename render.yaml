@@ -3,6 +3,7 @@ services:
   - type: web
     name: horizonte-demo
     branch: main
+    region: virginia
     runtime: python
     plan: free
     buildCommand: bash scripts/build-hosted.sh
@@ -23,16 +24,22 @@ services:
       - key: BACKGROUND_MODE
         value: database
       - key: POSTGRES_HOST
-        sync: false
+        value: dpg-dc6q4hbl550s73b4v8f0-a
       - key: POSTGRES_PORT
         value: '5432'
       - key: POSTGRES_DB
-        value: postgres
+        fromDatabase:
+          name: horizonte-presentacion
+          property: database
       - key: POSTGRES_USER
-        sync: false
+        fromDatabase:
+          name: horizonte-presentacion
+          property: user
       - key: POSTGRES_PASSWORD
-        sync: false
+        fromDatabase:
+          name: horizonte-presentacion
+          property: password
       - key: POSTGRES_SSLMODE
-        value: require
+        value: prefer
       - key: POSTGRES_SCHEMA
         value: horizonte
