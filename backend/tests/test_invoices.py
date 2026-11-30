@@ -12,9 +12,7 @@ from apps.invoices.models import Invoice, InvoiceImport
 from apps.invoices.parser import parse_invoice
 from apps.invoices.tasks import import_invoice
 
-XML = (Path(__file__).resolve().parents[2] / "frontend/public/factura-ejemplo.xml").read_text(
-    encoding="utf-8"
-)
+XML = (Path(__file__).resolve().parent / "fixtures/factura-ejemplo.xml").read_text(encoding="utf-8")
 
 
 class InvoiceTests(TestCase):

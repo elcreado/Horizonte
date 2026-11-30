@@ -75,7 +75,6 @@ export function ImportPanel({ company, revision, onChanged }: { company: string;
 
   return <section className="panel"><h2>Importar movimientos</h2>
     <p>CSV o XLSX en pesos colombianos · máximo 2 MB y 10.000 filas. Los ingresos son positivos y los egresos negativos.</p>
-    <p><a href="/movimientos-ejemplo.csv" download>Descargar CSV de ejemplo</a></p>
     <p className="footnote">Columnas: external_id, date, amount, description. Fechas AAAA-MM-DD; decimales con punto. Cada movimiento necesita un ID estable. En XLSX: una sola hoja, columnas A–D, IDs como texto y sin fórmulas. Importar historial no cambia el saldo disponible ni las obligaciones.</p>
     {canImport && <form onSubmit={upload} className="toolbar">
       <label>Cuenta<select name="account_id" required disabled={sending}>{accounts.map(a => <option value={a.id} key={a.id}>{a.name} · corte {a.balance_date}</option>)}</select></label>
@@ -87,7 +86,7 @@ export function ImportPanel({ company, revision, onChanged }: { company: string;
     {statusError && <p className="error" role="alert">{statusError} Se volverá a consultar automáticamente.</p>}
     {accountsError && <p className="error" role="alert">{accountsError} Se volverá a consultar automáticamente.</p>}
     <div aria-live="polite">{jobs.map(job => <p key={job.id}><strong>Importación #{job.id}: </strong>
-      {job.status === 'queued' ? 'En cola o procesando. El estado se actualiza automáticamente. Si tarda, comprueba que el entorno local y su worker estén activos; consulta el apartado de Docker del manual antes de volver a subir el archivo.' : job.status === 'completed' ? `${job.created_count} movimientos nuevos y ${job.duplicate_count} duplicados omitidos.` : job.error}
+      {job.status === 'queued' ? 'Estamos procesando tu archivo. El resultado aparecerá aquí automáticamente.' : job.status === 'completed' ? `${job.created_count} movimientos nuevos y ${job.duplicate_count} duplicados omitidos.` : job.error}
     </p>)}</div>
   </section>;
 }

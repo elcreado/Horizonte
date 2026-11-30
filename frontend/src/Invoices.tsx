@@ -67,7 +67,6 @@ export function Invoices({ company, onChange }: { company: string; onChange: () 
   }
   return <section className="panel"><h2>Facturas XML</h2><p>Importa una factura emitida o recibida en UBL 2.1. El NIT de la empresa debe aparecer como emisor o receptor.</p>
     <p className="footnote">La lectura no valida la firma ni certifica aceptación DIAN. Confirma el pendiente antes de incorporarlo a tu proyección.</p>
-    <p><a href="/factura-ejemplo.xml" download>Descargar ejemplo sintético para Café Horizonte</a></p>
     {data?.can_edit && <form className="toolbar" onSubmit={upload}><label>Factura XML UTF-8, hasta 2 MB<input name="file" type="file" accept=".xml,text/xml,application/xml" required disabled={busy} /></label><button disabled={busy}>Importar factura</button></form>}
     {error && <p className="error" role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     {statusError && <p className="error" role="alert">{statusError} Se volverá a consultar automáticamente.</p>}

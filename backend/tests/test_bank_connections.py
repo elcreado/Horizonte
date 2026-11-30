@@ -9,7 +9,18 @@ from tests.test_imports import ImportTests
 
 
 class BankConnectionTests(TestCase):
-    setUp = ImportTests.setUp
+    def setUp(self):
+        ImportTests.setUp(self)
+        self.user.is_staff = self.user.is_superuser = True
+        self.user.save()
+
+    def test_regular_owner_cannot_access_test_connector(self):
+        self.user.is_staff = self.user.is_superuser = False
+        self.user.save()
+        url = f"/api/companies/{self.company.pk}/bank-connections/"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        for path in ("", "1/sync/", "1/revoke/"):
+            self.assertEqual(self.client.post(url + path, {}).status_code, 403)
 
     def test_existing_foreign_connection_cannot_be_synced_or_revoked_by_any_role(self):
         other = Company.objects.create(name="Private", nit="private-bank")

@@ -89,7 +89,7 @@ def apply_connection_contract(path, method, operation):
     else:
         schema, code = connection, "200"
         description = "Owner/accountant revoca consentimiento; cancela jobs pendientes. Repetir la revocación es idempotente; conserva movimientos previos."
-    operation["description"] = description
+    operation["description"] = "Solo para administradores de plataforma. " + description
     operation["responses"][code] = {
         "description": "Resultado de la operación.",
         "content": {"application/json": {"schema": schema}},

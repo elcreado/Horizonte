@@ -3,6 +3,7 @@ import { dashboardSections } from './dashboardSections';
 
 const icons: Record<string, string> = {
   overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  products: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4m-9 4v10',
   movements: 'M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4',
   obligations: 'M4 5h16v16H4z M8 3v4m8-4v4M4 11h16m-12 4h3m2 3h3',
   invoices: 'M6 3h9l4 4v14H6z M14 3v5h5M9 12h7m-7 4h7',

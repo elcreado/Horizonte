@@ -167,7 +167,8 @@ class ReadAccessMatrixTests(TestCase):
             url = re.sub(r"\{[^}]+\}", "1", path.replace("{company_id}", str(foreign.pk)))
             with self.subTest(path=path, session="foreign"):
                 client.force_authenticate(user)
-                self.assertEqual(client.get(url).status_code, 404)
+                expected = 403 if "/bank-connections/" in path else 404
+                self.assertEqual(client.get(url).status_code, expected)
             with self.subTest(path=path, session="anonymous"):
                 client.force_authenticate(None)
                 self.assertEqual(client.get(url).status_code, 403)

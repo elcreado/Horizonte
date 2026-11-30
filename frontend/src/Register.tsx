@@ -21,8 +21,8 @@ export function Register({ onRegistered }: { onRegistered: (username: string) =>
     <form onSubmit={submit}><h2>Tu cuenta</h2><div className="obligation-form">
       <label>Usuario<input name="username" autoComplete="username" maxLength={150} required /></label><label>Correo electrónico<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
       <label>Contraseña (mínimo 10 caracteres)<input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required /></label><label>Confirmar contraseña<input name="password_confirm" type="password" autoComplete="new-password" minLength={10} maxLength={128} required /></label>
-    </div><h2>Empresa y saldo de partida</h2><p>Este entorno sigue siendo académico. Utiliza datos sintéticos para las pruebas.</p><div className="obligation-form">
-      <label>Nombre de la empresa<input name="company_name" maxLength={200} required /></label><label>NIT o identificador de prueba<input name="nit" maxLength={30} placeholder="TEST-EMPRESA-001" required /></label>
+    </div><h2>Empresa y saldo de partida</h2><p>Usa el saldo de tu cuenta en la fecha de corte como punto de partida.</p><div className="obligation-form">
+      <label>Nombre de la empresa<input name="company_name" maxLength={200} required /></label><label>NIT o identificador de la empresa<input name="nit" maxLength={30} placeholder="Ej.: 900123456…" required /></label>
       <label>Nombre de la cuenta manual<input name="account_name" maxLength={120} placeholder="Cuenta principal" required /></label><label>Saldo disponible COP<input name="opening_balance" type="number" step="0.01" required /></label><label>Fecha de corte<input name="balance_date" type="date" required /></label>
     </div>{error && <p role="alert" className="error">{error}</p>}<button disabled={busy}>{busy ? 'Creando cuenta…' : 'Crear cuenta y empresa'}</button><p>¿Ya tienes cuenta? <a href="#/login">Iniciar sesión</a></p></form>
   </main>;

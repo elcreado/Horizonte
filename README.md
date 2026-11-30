@@ -1,5 +1,15 @@
 # Plataforma de Inteligencia de Liquidez para Microempresas
 
+## Presentación de Horizonte
+
+Abre [Horizonte en Render](https://horizonte-demo.onrender.com). Inicia sesión o selecciona **Crear mi cuenta** para registrar una empresa y su saldo inicial.
+
+1. En el tablero, abre **Operación → Productos y ganancias**.
+2. Agrega un producto llamado Café con precio de venta de $12.000, costo unitario de $7.000 y 3 unidades vendidas. El resumen mostrará $36.000 de ingresos, $21.000 de costo y $15.000 de ganancia bruta.
+3. Cambia el total vendido a 5 y pulsa **Guardar**. La ganancia subirá a $25.000. Recarga para comprobar que el catálogo y las cantidades quedan guardados para esa empresa.
+
+La ganancia bruta suma (precio de venta − costo unitario) × unidades vendidas de cada producto. El catálogo sirve para analizar las ventas. Los cobros efectivos se registran por separado en **Movimientos**.
+
 > **V1 web local — revisión del 18 de octubre de 2026:** captura manual, dashboard por secciones, Resumen con movimientos, pagos mensuales y Docker completo. [Guion](docs/PLAN_DEMO_FUNCIONAL.md), [requisitos y brechas](docs/ESTADO_Y_PENDIENTES.md), [evidencia](docs/IMPLEMENTATION_STATUS.md), [roadmap](docs/ROADMAP_TRABAJO_IA.md) e [índice documental](docs/README.md).
 >
 > Las secciones inferiores conservan el alcance académico original y sus metas, no un certificado de implementación. Escritorio, móvil y alojamiento tienen estados separados. [Auditoría documental](docs/DOCUMENTATION_AUDIT.md). Respaldo manual únicamente.

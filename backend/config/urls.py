@@ -3,6 +3,7 @@ from django.urls import path
 from apps.accounts.audit import audit_history
 from apps.accounts.onboarding import add_company
 from apps.accounts.platform import platform_users
+from apps.accounts.products import product_quantity, products
 from apps.accounts.profile import profile
 from apps.accounts.recovery import recover_password, reset_password
 from apps.accounts.registration import register
@@ -34,6 +35,8 @@ from apps.invoices.views import confirm_invoice, invoice_imports, invoices, link
 from config.web import frontend, health
 
 urlpatterns = [
+    path("api/companies/<int:company_id>/products/", products),
+    path("api/companies/<int:company_id>/products/<int:product_id>/", product_quantity),
     path("api/companies/<int:company_id>/monthly-schedules/", monthly_schedules),
     path(
         "api/companies/<int:company_id>/monthly-schedules/<int:schedule_id>/cancel/", cancel_monthly

@@ -66,6 +66,7 @@ def team(request, company_id):
             ]
         )
         response.data["can_manage"] = member.role == "owner"
+        response.data["can_audit"] = member.role in ("owner", "accountant")
         response.data["my_membership_id"] = member.id
         return response
     with transaction.atomic():

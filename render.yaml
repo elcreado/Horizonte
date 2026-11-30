@@ -2,6 +2,7 @@
 services:
   - type: web
     name: horizonte-demo
+    branch: main
     runtime: python
     plan: free
     buildCommand: bash scripts/build-hosted.sh

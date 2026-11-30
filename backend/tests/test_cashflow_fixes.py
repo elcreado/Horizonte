@@ -167,12 +167,12 @@ class CashflowFixTests(TestCase):
         self.assertFalse(MonthlySchedule.objects.exists())
 
     @override_settings(BACKGROUND_MODE="database")
-    def test_downloaded_example_processes_through_real_queue(self):
+    def test_csv_fixture_processes_through_real_queue(self):
         from pathlib import Path
 
         from config.background import run_one
 
-        raw = Path("frontend/public/movimientos-ejemplo.csv").read_bytes()
+        raw = (Path(__file__).parent / "fixtures/movimientos-ejemplo.csv").read_bytes()
         response = self.client.post(
             self.url,
             {"account_id": self.account.pk, "file": SimpleUploadedFile("ejemplo.csv", raw)},

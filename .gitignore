@@ -13,6 +13,7 @@ data/generated/
 
 .local-logs/
 .local-backups/
+.local-private/
 
 .env.example
 .editorconfig
@@ -22,3 +23,13 @@ AGENTS.md
 CODESTYLE.md
 
 SPECS.md
+
+# Carpetas locales excluidas del repositorio
+/Proyecto/
+/docs/
+/tmp/
+
+desktop/release/
+desktop/build/
+desktop/dist/
+desktop/test/

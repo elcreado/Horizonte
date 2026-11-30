@@ -16,10 +16,10 @@ export function ForecastChart({ points, quantiles }: { points: Point[]; quantile
     : 'Saldo puntual experimental. Valores diarios en la tabla siguiente.'}>
     <ResponsiveContainer width="100%" height="100%"><ComposedChart data={data}>
       <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="date" /><YAxis tickFormatter={value => `${Number(value) / 1000000} M`} />
-      <Tooltip formatter={value => Array.isArray(value) ? value.map(item => money(Number(item))).join(' — ') : money(Number(value))} /><Legend />
-      {complete && <Area dataKey="interval" name="P10–P90 experimental" stroke="none" fill="#187a69" fillOpacity={0.16} isAnimationActive={false} />}
-      <Line dataKey="balance" name="Saldo puntual COP" stroke="#187a69" dot={false} isAnimationActive={false} />
-      {complete && <Line dataKey="median" name="Mediana P50 COP" stroke="#6c4daa" strokeDasharray="5 3" dot={false} isAnimationActive={false} />}
+      <Tooltip contentStyle={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }} formatter={value => Array.isArray(value) ? value.map(item => money(Number(item))).join(' — ') : money(Number(value))} /><Legend />
+      {complete && <Area dataKey="interval" name="P10–P90 experimental" stroke="none" fill="var(--chart-gain)" fillOpacity={0.16} isAnimationActive={false} />}
+      <Line dataKey="balance" name="Saldo puntual COP" stroke="var(--chart-gain)" dot={false} isAnimationActive={false} />
+      {complete && <Line dataKey="median" name="Mediana P50 COP" stroke="var(--chart-median)" strokeDasharray="5 3" dot={false} isAnimationActive={false} />}
     </ComposedChart></ResponsiveContainer>
   </div>{complete && <p className="footnote">Banda predictiva experimental, no calibrada. P50 es mediana y puede diferir del saldo puntual. No representa probabilidad de déficit ni garantiza cobertura de toda la trayectoria.</p>}</>;
 }

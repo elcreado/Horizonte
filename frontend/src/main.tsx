@@ -4,6 +4,7 @@ import React, { FormEvent, useEffect, useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import { ScreenBoundary } from './ScreenBoundary';
+const Products = React.lazy(() => import('./Products'));
 const History = React.lazy(() => import('./History').then(module => ({ default: module.History })));
 import { ClassificationRules } from './ClassificationRules';
 import { CreateCompany } from './CreateCompany';
@@ -16,6 +17,7 @@ import { DeficitExplanation } from './DeficitExplanation';
 import { AlertHistory } from './AlertHistory';
 const ForecastPreview = React.lazy(() => import('./ForecastPreview').then(module => ({ default: module.ForecastPreview })));
 import { Home } from './Home';
+import { useTheme } from './ThemeControl';
 import { Register } from './Register';
 import { Team } from './Team';
 import { PasswordRecovery } from './PasswordRecovery';
@@ -73,6 +75,7 @@ const loadCompanies = (signal: AbortSignal) => api<Company[]>('/companies/', und
 
 
 function App() {
+  const themeControl = useTheme();
   const [route, setRoute] = useState(window.location.hash || '#/');
   useEffect(() => {
     const onRoute = () => { setRoute(window.location.hash || '#/'); window.scrollTo(0, 0); };
@@ -102,7 +105,15 @@ function App() {
   const [busy, setBusy] = useState(false);
 
   useLayoutEffect(() => {
-    if (!checking) focusMainContent();
+    if (checking) return;
+    const publicSection = ['#/como-funciona', '#/preguntas'].includes(route)
+      ? document.getElementById(route.slice(2)) : null;
+    if (publicSection) {
+      publicSection.focus({ preventScroll: true });
+      publicSection.scrollIntoView({ block: 'start' });
+    } else {
+      focusMainContent();
+    }
   }, [route, checking, user]);
 
   useEffect(() => {
@@ -153,12 +164,12 @@ function App() {
   }
   if (route === '#/recover-password' || route.startsWith('#/reset-password?')) return <PasswordRecovery key={route} route={route} />;
   if (route === '#/register' && !user) return <Register onRegistered={username => { setUser(username); window.location.hash = '/dashboard'; }} />;
-  const sectionId = ['#/dashboard', '#/login', '#/register'].includes(route) ? 'overview' : route.replace('#/dashboard/', '');
+  const sectionId = ['#/dashboard', '#/login', '#/register', '#/platform'].includes(route) ? 'overview' : route.replace('#/dashboard/', '');
   const section = dashboardSections.find(item => item.id === sectionId);
-  if (route === '#/' || (!section && !['#/login', '#/dashboard', '#/register', '#/team', '#/account', '#/platform'].includes(route))) return <Home authenticated={Boolean(user)} />;
+  if (route === '#/' || (!section && !['#/login', '#/dashboard', '#/register', '#/team', '#/account', '#/platform'].includes(route))) return <Home authenticated={Boolean(user)} themeControl={themeControl} />;
   if (checking) return <main><p role="status">Cargando sesión…</p></main>;
   if (sessionError) return <main className="login"><a href="#/">Volver al inicio</a><h1>No se pudo comprobar tu sesión</h1><p role="alert">{sessionError}</p><button onClick={() => setSessionRevision(value => value + 1)}>Reintentar conexión</button></main>;
-  if (!user) return <main className="login"><a className="brand" href="#/">◈ HORIZONTE</a><p className="back-home"><a href="#/">← Volver al inicio</a></p>
+  if (!user) return <main className="login"><div className="login-heading"><a className="brand" href="#/">◈ HORIZONTE</a>{themeControl}</div><p className="back-home"><a href="#/">← Volver al inicio</a></p>
     <h1>Tu caja, con perspectiva.</h1><p>Explora la liquidez de tu empresa y anticipa tus próximos compromisos.</p>
     <form onSubmit={signIn}><h2>Entrar a la aplicación</h2>
       <label>Usuario<input name="username" autoComplete="username" spellCheck={false} required /></label>
@@ -167,13 +178,13 @@ function App() {
       <button disabled={busy}>{busy ? 'Ingresando…' : 'Ingresar'}</button>
       <p><a href="#/recover-password">Olvidé mi contraseña</a></p>
       <p>¿No tienes cuenta? <a href="#/register">Crear cuenta y empresa</a></p>
-      <small>Entorno académico · ingresa con el usuario y la contraseña de tu cuenta.</small>
+      <small>Ingresa con el usuario y la contraseña de tu cuenta.</small>
     </form></main>;
   if (route === '#/account') return <Profile />;
-  if (route === '#/platform') return <><header><a href="#/dashboard">Volver al dashboard</a><button onClick={signOut}>Cerrar sesión</button></header><PlatformUsers key={user} /></>;
+  if (route === '#/platform' && platformAdmin) return <><header><a href="#/dashboard">Volver al dashboard</a><button onClick={signOut}>Cerrar sesión</button></header><PlatformUsers key={user} /></>;
   const companyFeedback = companyStatus === 'loading' ? <p role="status">Cargando empresas…</p> : companyStatus === 'error' ? <div role="alert"><p className="error">{companyError}</p><button className="secondary" onClick={retryCompanies}>Reintentar carga de empresas</button></div> : null;
   if (route === '#/team') return <><header><a className="brand" href="#/">◈ HORIZONTE</a><a href="#/dashboard">Volver al dashboard</a><button className="secondary" onClick={signOut}>Cerrar sesión</button></header><main><h1>Empresa y equipo</h1>{error && <p role="alert" className="error">{error}</p>}{companyFeedback}{companyStatus === 'ready' && <CreateCompany key={user} onCreated={addCompany} />}<label>Empresa<select value={company} disabled={companyStatus !== 'ready' || !companies.length} onChange={e => selectCompany(e.target.value)}>{companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>{company ? <Team key={`Team-${company}`} company={company} companyName={companies.find(c => String(c.id) === company)?.name || ''} /> : companyStatus === 'ready' ? <p>No tienes empresas disponibles.</p> : null}</main></>;
-  return <><header className="app-header"><a className="brand" href="#/" translate="no"><span aria-hidden="true">◈</span> HORIZONTE</a><nav aria-label="Navegación de cuenta"><a href="#/">Inicio</a><a href="#/team">Empresa y equipo</a><a href="#/account">Mi cuenta</a>{platformAdmin && <a href="#/platform">Administración</a>}</nav><button className="secondary" onClick={signOut}>Cerrar sesión</button></header>
+  return <><header className="app-header"><a className="brand" href="#/" translate="no"><span aria-hidden="true">◈</span> HORIZONTE</a><nav aria-label="Navegación de cuenta"><a href="#/">Inicio</a><a href="#/team">Empresa y equipo</a><a href="#/account">Mi cuenta</a>{platformAdmin && <a href="#/platform">Administración</a>}</nav>{themeControl}<button className="secondary" onClick={signOut}>Cerrar sesión</button></header>
     <div className="dashboard-layout"><DashboardNavigation sectionId={sectionId} />
     <main id="main-content" className="dashboard-content"><div className="toolbar page-heading"><div><p className="eyebrow">{section?.group || 'PANORAMA FINANCIERO'}</p><h1>{section?.label || 'Resumen'}</h1><p>{section?.description}</p></div>
       <label className="company-selector">Empresa<select name="company" value={company} disabled={companyStatus !== 'ready' || !companies.length} onChange={e => selectCompany(e.target.value)}>{companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
@@ -210,15 +221,16 @@ function App() {
       </>}
       {sectionId === 'movements' && <><ManualMovement key={`ManualMovement-${company}`} company={company} revision={financialRevision} onChanged={() => setFinancialRevision(n => n + 1)} /><Movements key={`Movements-${company}`} company={company} refresh={financialRevision} onChanged={() => setFinancialRevision(n => n + 1)} /></>}
       {sectionId === 'obligations' && <><MonthlySchedules key={`MonthlySchedules-${company}`} company={company} revision={financialRevision} onChanged={() => setFinancialRevision(n => n + 1)} /><Obligations key={`Obligations-${company}`} company={company} refresh={financialRevision} onChange={() => setFinancialRevision(n => n + 1)} /><ObligationCalendar key={`ObligationCalendar-${company}`} company={company} refresh={financialRevision} /></>}
+      {sectionId === 'products' && <Products key={company} company={company} />}
       {sectionId === 'invoices' && <Invoices key={`Invoices-${company}`} company={company} onChange={() => setFinancialRevision(n => n + 1)} />}
       {sectionId === 'forecasts' && <><div className="toolbar"><label>Horizonte de predicción<select value={horizon} onChange={event => setHorizon(Number(event.target.value))}>{[30, 60, 90].map(days => <option key={days} value={days}>{days} días</option>)}</select></label><a href="#/dashboard/accounts">Revisar saldo, corte y cobertura</a></div><ForecastPreview key={`ForecastPreview-${company}`} company={company} horizon={horizon} revision={financialRevision} /><Recurrences key={`Recurrences-${company}`} company={company} horizon={horizon} onChanged={() => setFinancialRevision(n => n + 1)} /></>}
       {sectionId === 'history' && <History key={`History-${company}`} company={company} refresh={financialRevision} />}
       {sectionId === 'alerts' && <>{data && <LiquidityAlert key={`LiquidityAlert-${company}`} company={company} alert={data.liquidity_alert} onChanged={() => setFinancialRevision(n => n + 1)} />}<AlertHistory key={`AlertHistory-${company}`} company={company} horizon={horizon} /></>}
       {sectionId === 'accounts' && <><AccountBalances key={`AccountBalances-${company}`} company={company} revision={financialRevision} onChanged={() => setFinancialRevision(n => n + 1)} />{data && <Coverage data={data.coverage} />}</>}
-      {sectionId === 'sources' && <><div className="notice">La conexión bancaria es opcional. Para registrar operaciones una a una, usa <a href="#/dashboard/movements">Movimientos</a>.</div><ImportPanel key={`ImportPanel-${company}`} company={company} revision={financialRevision} onChanged={() => setFinancialRevision(n => n + 1)} /><BankConnections key={`BankConnections-${company}`} company={company} onChanged={() => setFinancialRevision(n => n + 1)} /></>}
-      {sectionId === 'rules' && <><ClassificationRules key={`ClassificationRules-${company}`} company={company} /><Merchants key={`Merchants-${company}`} company={company} /></>}
+      {sectionId === 'sources' && <><div className="notice">Para registrar operaciones una a una, usa <a href="#/dashboard/movements">Movimientos</a>.</div><ImportPanel key={`ImportPanel-${company}`} company={company} revision={financialRevision} onChanged={() => setFinancialRevision(n => n + 1)} />{platformAdmin && <BankConnections key={`BankConnections-${company}`} company={company} onChanged={() => setFinancialRevision(n => n + 1)} />}</>}
+      {sectionId === 'rules' && <><ClassificationRules key={`ClassificationRules-${company}`} company={company} /><Merchants platformAdmin={platformAdmin} key={`Merchants-${company}`} company={company} /></>}
       </React.Suspense>}
-      <footer>Horizonte · Prototipo académico v0.1 · Los pronósticos requieren revisión</footer>
+      <footer>Horizonte · Gestión de liquidez para microempresas</footer>
     </main></div></>;
 }
 

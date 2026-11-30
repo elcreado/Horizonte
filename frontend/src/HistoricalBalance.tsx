@@ -16,8 +16,8 @@ export function HistoricalBalance({ data, onRefresh }: { data: BalanceHistoryDat
     <div style={{ height: 300 }} aria-label="Saldo histórico diario en COP; los huecos no son cero. Consulta las cifras exactas y su origen en la tabla siguiente.">
       <ResponsiveContainer width="100%" height="100%"><LineChart data={balanceChartPoints(visible)}>
         <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="date" minTickGap={45} /><YAxis />
-        <Tooltip formatter={value => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(Number(value))} />
-        <Line dataKey="balance" name="Saldo al cierre COP" stroke="#187a69" connectNulls={false} dot={{ r: 2 }} isAnimationActive={false} />
+        <Tooltip contentStyle={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }} formatter={value => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(Number(value))} />
+        <Line dataKey="balance" name="Saldo al cierre COP" stroke="var(--chart-gain)" connectNulls={false} dot={{ r: 2 }} isAnimationActive={false} />
       </LineChart></ResponsiveContainer>
     </div>
     <details><summary>Ver saldos diarios y su origen</summary><div className="table-wrap"><table>

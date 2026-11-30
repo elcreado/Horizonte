@@ -20,7 +20,6 @@ x-app: &app
     - ./backend:/app/backend
     - ./scripts:/app/scripts:ro
     - ./docs:/app/docs:ro
-    - ./frontend/public:/app/frontend/public:ro
     - ./ruff.toml:/app/ruff.toml:ro
     - ./.local-logs:/app/.local-logs
 

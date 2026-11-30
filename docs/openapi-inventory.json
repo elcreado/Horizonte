@@ -2759,7 +2759,7 @@
           }
         },
         "x-contract-status": "mock-bank-fields-documented",
-        "description": "Conexiones de la empresa y veinte jobs más recientes. Requiere membresía."
+        "description": "Solo para administradores de plataforma. Conexiones de la empresa y veinte jobs más recientes. Requiere membresía."
       },
       "post": {
         "operationId": "bank_connections_post",
@@ -2945,7 +2945,7 @@
           }
         },
         "x-contract-status": "mock-bank-fields-documented",
-        "description": "Owner/accountant autoriza saldo y movimientos sintéticos; crea o reactiva conexión y solicita sincronización. Consultar status del job: 201 no acredita tarea completada.",
+        "description": "Solo para administradores de plataforma. Owner/accountant autoriza saldo y movimientos sintéticos; crea o reactiva conexión y solicita sincronización. Consultar status del job: 201 no acredita tarea completada.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3102,7 +3102,7 @@
           }
         },
         "x-contract-status": "mock-bank-fields-documented",
-        "description": "Owner/accountant revoca consentimiento; cancela jobs pendientes. Repetir la revocación es idempotente; conserva movimientos previos."
+        "description": "Solo para administradores de plataforma. Owner/accountant revoca consentimiento; cancela jobs pendientes. Repetir la revocación es idempotente; conserva movimientos previos."
       }
     },
     "/api/companies/{company_id}/bank-connections/{connection_id}/sync/": {
@@ -3215,7 +3215,7 @@
           }
         },
         "x-contract-status": "mock-bank-fields-documented",
-        "description": "Owner/accountant solicita sincronización asíncrona. 202 significa queued, no ejecución completada."
+        "description": "Solo para administradores de plataforma. Owner/accountant solicita sincronización asíncrona. 202 significa queued, no ejecución completada."
       }
     },
     "/api/companies/{company_id}/classification-rules/": {
@@ -10783,6 +10783,125 @@
         "description": "GET para todos los miembros; POST solo propietario/contador. Conciliar reduce el pendiente usando un movimiento existente del mismo tenant/sentido, incluido en su corte. No modifica saldo bancario ni crea movimientos. No puede superar pendiente o disponible no asignado del movimiento; obligación cancelada rechazada. request_id se reutiliza por obligación: mismo movimiento/importe devuelve 200 incluso si ya fue revertido, sin conciliar de nuevo; contenido distinto devuelve 400. Revertir restaura pendiente una sola vez y deja evidencia/auditoría. No borra la conciliación. Reversión no necesita cuerpo; cualquier campo enviado se ignora."
       }
     },
+    "/api/companies/{company_id}/products/": {
+      "get": {
+        "operationId": "products_get",
+        "summary": "products",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Operación aceptada; contrato de cuerpo pendiente de documentación detallada."
+          },
+          "default": {
+            "description": "Error de validación, permiso, disponibilidad u otro fallo; ver contrato del endpoint."
+          }
+        },
+        "x-contract-status": "route-inventory-only",
+        "description": "Inventario de método/ruta y autenticación. No representa esquema completo de entrada o salida."
+      },
+      "post": {
+        "operationId": "products_post",
+        "summary": "products",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-CSRFToken",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Token obtenido de /api/auth/csrf/; requiere cookie CSRF y Origin válido."
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Operación aceptada; contrato de cuerpo pendiente de documentación detallada."
+          },
+          "default": {
+            "description": "Error de validación, permiso, disponibilidad u otro fallo; ver contrato del endpoint."
+          }
+        },
+        "x-contract-status": "route-inventory-only",
+        "description": "Inventario de método/ruta y autenticación. No representa esquema completo de entrada o salida.",
+        "x-request-schema-pending": true
+      }
+    },
+    "/api/companies/{company_id}/products/{product_id}/": {
+      "patch": {
+        "operationId": "product_quantity_patch",
+        "summary": "product_quantity",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-CSRFToken",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Token obtenido de /api/auth/csrf/; requiere cookie CSRF y Origin válido."
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Operación aceptada; contrato de cuerpo pendiente de documentación detallada."
+          },
+          "default": {
+            "description": "Error de validación, permiso, disponibilidad u otro fallo; ver contrato del endpoint."
+          }
+        },
+        "x-contract-status": "route-inventory-only",
+        "description": "Inventario de método/ruta y autenticación. No representa esquema completo de entrada o salida.",
+        "x-request-schema-pending": true
+      }
+    },
     "/api/companies/{company_id}/recurrence-occurrences/{occurrence_id}/unlink/": {
       "post": {
         "operationId": "unlink_occurrence_post",
@@ -11462,6 +11581,9 @@
                     "can_manage": {
                       "type": "boolean"
                     },
+                    "can_audit": {
+                      "type": "boolean"
+                    },
                     "my_membership_id": {
                       "type": "integer"
                     }
@@ -11472,6 +11594,7 @@
                     "previous",
                     "results",
                     "can_manage",
+                    "can_audit",
                     "my_membership_id"
                   ]
                 }

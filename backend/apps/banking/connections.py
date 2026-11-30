@@ -3,10 +3,11 @@
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
 from apps.accounts.models import AuditLog, Company, CompanyMember
+from apps.accounts.platform import PlatformAdministrator
 from config.background import create_job, dispatch_job
 
 from .models import BankAccount, BankConnection, BankConsent, BankSyncJob
@@ -44,6 +45,7 @@ def serialize_job(job):
 
 
 @api_view(["GET", "POST"])
+@permission_classes([PlatformAdministrator])
 def bank_connections(request, company_id):
     member = get_object_or_404(CompanyMember, company_id=company_id, user=request.user)
     if request.method == "GET":
@@ -143,6 +145,7 @@ def bank_connections(request, company_id):
 
 
 @api_view(["POST"])
+@permission_classes([PlatformAdministrator])
 def bank_sync(request, company_id, connection_id):
     with transaction.atomic():
         member = get_object_or_404(
@@ -171,6 +174,7 @@ def bank_sync(request, company_id, connection_id):
 
 
 @api_view(["POST"])
+@permission_classes([PlatformAdministrator])
 def bank_revoke(request, company_id, connection_id):
     with transaction.atomic():
         member = get_object_or_404(

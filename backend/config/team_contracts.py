@@ -46,6 +46,7 @@ def apply_team_contract(path, method, operation):
                 "previous": {"type": "string", "nullable": True},
                 "results": {"type": "array", "items": member},
                 "can_manage": {"type": "boolean"},
+                "can_audit": {"type": "boolean"},
                 "my_membership_id": identifier,
             }
         )
